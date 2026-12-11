@@ -10,13 +10,21 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    # Kredensial database dibaca dari GitHub Secrets (Settings > Secrets and variables > Actions).
+    # Dipakai oleh service PostgreSQL dan oleh aplikasi saat smoke test JAR.
+    # Test suite sendiri memakai H2 in-memory (src/test/resources/application.properties).
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/research_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+
     services:
       postgres:
         image: postgres:16
         env:
           POSTGRES_DB: research_db
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: NobelMar071210
+          POSTGRES_PASSWORD: ${{ secrets.DB_PASSWORD }}
         ports:
           - 5432:5432
         options: >-
@@ -35,24 +43,6 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      # PERBAIKAN 1: Membuat file properties dengan rapi tanpa logika if/else yang merusak YAML
-      - name: Create application.properties
-        run: |
-          mkdir -p src/main/resources
-          cat > src/main/resources/application.properties <<'EOF'
-          spring.application.name=ResearchTracker
-          spring.datasource.url=jdbc:postgresql://localhost:5432/research_db
-          spring.datasource.username=postgres
-          spring.datasource.password=NobelMar071210
-          spring.datasource.driver-class-name=org.postgresql.Driver
-          spring.jpa.hibernate.ddl-auto=create-drop
-          spring.jpa.show-sql=true
-          spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
-          spring.thymeleaf.cache=false
-          spring.servlet.multipart.max-file-size=5MB
-          spring.servlet.multipart.max-request-size=5MB
-          EOF
-
       - name: Wait for PostgreSQL
         run: |
           for i in {1..10}; do
@@ -61,12 +51,10 @@ jobs:
             sleep 5
           done
 
-      # PERBAIKAN 2: Menggunakan 'mvn' langsung (bukan ./mvnw) untuk menghindari error file not found
-     # Jalankan unit test + generate report (Gunakan jacoco:report, BUKAN jacoco:check)
+      # Build gagal jika ada satu pun test yang gagal
       - name: Run tests with coverage
-        run: |
-          mvn clean test jacoco:report -Dmaven.test.failure.ignore=true
-          
+        run: mvn -B clean test jacoco:report
+
       - name: Upload test report
         if: always() # Upload report meskipun test gagal
         uses: actions/upload-artifact@v4

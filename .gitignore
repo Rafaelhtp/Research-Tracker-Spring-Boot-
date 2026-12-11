@@ -17,8 +17,8 @@ target/
 
 # --- Folder Upload Gambar (PENTING UNTUK PROYEKMU) ---
 # Kita ingin folder ini ada, tapi isinya (gambar user) jangan diupload ke GitHub
-uploads/*
-!uploads/.gitkeep
+src/main/resources/static/uploads/*
+!src/main/resources/static/uploads/.gitkeep
 
 # --- Lain-lain ---
 HELP.md
